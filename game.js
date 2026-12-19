@@ -328,7 +328,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame(t
 /* ---------- update ---------- */
 function hit(amount){ if(S.inv>0)return; CAM.kick=1;CAM.kd=Math.random()<.5?-1:1; S.hits++;if(S.beam)S.beam.hit=1; S.chase-=amount;S.inv=1.1;S.shake=.35;S.flash=.09;S.speed=Math.max(280,S.speed-60);SFX.hit();
  if(S.chase<=0){state='caught';done(false)}}
-function done(win){const d=S.endless?Math.floor(S.dist):Math.min(GOAL,Math.floor(S.dist));endAt=performance.now();S.won=win;
+function done(win){for(let i=TOASTS.length-1;i>=0;i--)if(!TOASTS[i].t.startsWith('MISSION'))TOASTS.splice(i,1);   // run-only notices don't follow you to the results
+const d=S.endless?Math.floor(S.dist):Math.min(GOAL,Math.floor(S.dist));endAt=performance.now();S.won=win;
  S.score=d+S.figs*30+S.oranges*10+(win?500:0);S.rank=S.score>=3300?'S':S.score>=2500?'A':S.score>=1600?'B':'C';
  if(S.endless){S.newBest=d>SV.bestEndless;if(S.newBest)SV.bestEndless=d}
  else{S.newBest=S.score>SV.bestScore;if(d>SV.best)SV.best=d;if(S.newBest)SV.bestScore=S.score}
@@ -360,7 +361,7 @@ function update(dt){
  const tbx=PX-235-S.chase*2.4;          // bike front stays >=110 px behind the hero; off screen at full gap
  S.bx+=(tbx-S.bx)*Math.min(1,dt*(S.knock>0?2:4));
  S.flash-=dt;
- if(S.zone===1){S.tramT-=dt;if(!S.tram&&S.tramT<=0){S.tram={x:W+320};S.bell=1.4;SFX.bell()}}
+ if(S.zone===1){S.tramT-=dt;if(!S.tram&&S.tramT<=0){S.tram={x:W+320};S.bell=1.4;SFX.bell();toast('Ding ding! Tram on the Rambla')}}
  if(S.tram){S.tram.x-=(S.speed*sAt(YT+18)+280)*dt;if(S.tram.x<-340){S.tram=null;S.tramT=7+Math.random()*6}}
  // player physics (sub-stepped by the caller, so the jump arc is the same at 30, 60 or 165 Hz)
  S.vy+=2300*dt;S.y+=S.vy*dt;if(S.y>=GROUND){if(S.vy>500)S.fx.push({k:'dust',x:PX+10,y:GROUND,t:0},{k:'dust',x:PX+40,y:GROUND,t:.1});S.y=GROUND;S.vy=0;S.jumps=0}
@@ -530,10 +531,10 @@ const rrp=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r)};
 function glass(x,y,w,h,r=18,a=.72){g.save();g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=22;g.shadowOffsetY=8;g.fillStyle=`rgba(20,13,10,${a})`;rrp(x,y,w,h,r);g.fill();g.restore();
  const hl=g.createLinearGradient(0,y,0,y+Math.min(h,120));hl.addColorStop(0,'rgba(255,240,215,.09)');hl.addColorStop(1,'rgba(255,240,215,0)');g.fillStyle=hl;rrp(x,y,w,h,r);g.fill();
  g.lineWidth=1.5;g.strokeStyle='rgba(255,230,190,.22)';rrp(x+.75,y+.75,w-1.5,h-1.5,r);g.stroke()}
-function label(t,x,y,size,fill=UI.cream,align='left'){g.font=`${size}px ${FONT}`;g.textAlign=align;g.lineJoin='round';
+function label(t,x,y,size,fill=UI.cream,align='left'){if(touchUI)size=Math.max(size,16);g.font=`${size}px ${FONT}`;g.textAlign=align;g.lineJoin='round';
  g.fillStyle='rgba(0,0,0,.4)';g.fillText(t,x,y+Math.max(2,size*.08));g.lineWidth=Math.max(3,size/7);g.strokeStyle=UI.edge;g.strokeText(t,x,y);g.fillStyle=fill;g.fillText(t,x,y);g.textAlign='left'}
-function txt(t,x,y,size,fill=UI.cream,align='left',wt=800){g.font=`${wt} ${size}px ${BODY}`;g.textAlign=align;g.fillStyle=fill;g.fillText(t,x,y);g.textAlign='left'}
-const tw=(t,size,f=FONT,wt='')=>{g.font=`${wt} ${size}px ${f}`;return g.measureText(t).width};
+function txt(t,x,y,size,fill=UI.cream,align='left',wt=800){if(touchUI)size=Math.max(size,15);g.font=`${wt} ${size}px ${BODY}`;g.textAlign=align;g.fillStyle=fill;g.fillText(t,x,y);g.textAlign='left'}
+const tw=(t,size,f=FONT,wt='')=>{if(touchUI)size=Math.max(size,f===FONT?16:15);g.font=`${wt} ${size}px ${f}`;return g.measureText(t).width};   // same size floor as label()/txt()
 function keychip(k,x,y){if(touchUI)return;g.font=`900 13px ${BODY}`;const w=Math.max(26,g.measureText(k).width+14);
  g.fillStyle='rgba(20,13,10,.85)';rrp(x-w/2,y-11,w,22,7);g.fill();g.lineWidth=1.5;g.strokeStyle='rgba(255,230,190,.4)';g.stroke();txt(k,x,y+5,13,UI.cream,'center',900)}
 /* chunky button with a bottom lip; keys are keyboard shortcuts */
@@ -593,14 +594,15 @@ function loadingScreen(dt){const p=loadP();shown+=(p-shown)*Math.min(1,dt*8);
 /* ---------- HUD ---------- */
 function hud(){
  const tg=g.createLinearGradient(0,0,0,130);tg.addColorStop(0,'rgba(15,9,6,.55)');tg.addColorStop(1,'rgba(15,9,6,0)');g.fillStyle=tg;g.fillRect(0,0,W,130);
- const D=Math.floor(S.dist),ds=fmt(D);label(ds,22,56,40);label('m',30+tw(ds,40),56,20,'#FFC23A');
- txt(S.endless?`ENDLESS · LAP ${Math.floor(S.dist/GOAL)+1}`:`STORY · ${fmt(GOAL)} m`,24,78,14,UI.dim,'left',900);
+ const D=Math.floor(S.dist),pts=fmt(S.figs*30+S.oranges*10+D);label(pts,22,56,40);label('PTS',30+tw(pts,40),56,18,'#FFC23A');
+ txt(S.endless?`ENDLESS · LAP ${Math.floor(S.dist/GOAL)+1}`:'STORY RUN',24,78,14,UI.dim,'left',900);
  // patrol gap
- glass(18,92,210,40,20,.6);const t0=46,t1=200,p=Math.max(0,Math.min(1,S.chase/100)),bxm=t1-24-p*(t1-t0-24),danger=S.chase<30;
- bar(t0,108,t1-t0,8,0,UI.gold,'rgba(255,255,255,.12)');
- const gr=g.createLinearGradient(bxm,0,t1,0);gr.addColorStop(0,danger?'#FF5E4D':'rgba(255,94,77,.25)');gr.addColorStop(1,danger?'#FF9A8A':'rgba(255,248,236,.35)');g.fillStyle=gr;rrp(bxm,108,t1-bxm,8,4);g.fill();
- icon(2,bxm,112,34);icon(0,t1,112,36);
- if(danger&&Math.floor(S.t*6)%2)txt('CLOSE!',t0-12,146,12,'#FF8A7A','left',900);
+ const p=Math.max(0,Math.min(1,S.chase/100)),danger=S.chase<30,py=92,t0=50,t1=204,by=py+38,bxm=t1-26-p*(t1-t0-26);
+ glass(18,py,214,58,22,danger?.78:.6);if(danger){g.save();g.globalAlpha=.55+.35*Math.sin(S.t*10);g.lineWidth=3;g.strokeStyle='#FF5E4D';rrp(17,py-1,216,60,23);g.stroke();g.restore()}
+ txt('PATROL',36,py+20,12,danger?'#FF8A7A':UI.dim,'left',900);txt(danger?'CLOSE!':p>.7?'SAFE':'GAINING',214,py+20,12,danger?'#FF8A7A':p>.7?'#8AF3E6':'#FFC23A','right',900);
+ bar(t0,by-4,t1-t0,8,0,UI.gold,'rgba(255,255,255,.12)');
+ const gr=g.createLinearGradient(bxm,0,t1,0);gr.addColorStop(0,danger?'#FF5E4D':'rgba(255,94,77,.35)');gr.addColorStop(1,danger?'#FF9A8A':'rgba(255,248,236,.35)');g.fillStyle=gr;rrp(bxm,by-4,t1-bxm,8,4);g.fill();
+ icon(2,bxm,by,danger?40:34);icon(0,t1,by,34);
  // route
  const r0=330,r1=630,ry=26,lp=S.endless?(S.dist%GOAL)/GOAL:Math.min(1,S.dist/GOAL),px=r0+(r1-r0)*lp;
  bar(r0,ry-4,r1-r0,8,lp,UI.gold,'rgba(255,255,255,.16)');
@@ -610,7 +612,7 @@ function hud(){
   txt(names[i],(a+b)/2,ry+25,14,S.zone===i?'#FFC23A':'rgba(255,248,236,.55)','center',900)}
  if(!S.endless)I.fig(r1+14,ry,26);
  g.save();g.shadowColor='rgba(0,0,0,.5)';g.shadowBlur=8;icon(0,px,ry,30);g.restore();
- txt(fmt(S.figs*30+S.oranges*10+D)+' PTS',(r0+r1)/2,ry+46,15,UI.cream,'center',900);
+ txt(S.endless?fmt(D)+' m':`${fmt(Math.min(D,GOAL))} / ${fmt(GOAL)} m`,(r0+r1)/2,ry+46,15,UI.cream,'center',900);
  // squirrel charge
  const full=S.charge>=5,cx=W-232;glass(cx,16,214,52,26,full?.82:.6);
  if(full){g.save();g.globalAlpha=.5+.3*Math.sin(S.t*8);g.lineWidth=3;g.strokeStyle='#D9A0FF';rrp(cx-2,14,218,56,28);g.stroke();g.restore()}
@@ -618,14 +620,16 @@ function hud(){
  for(let i=0;i<5;i++)I.fig(cx+66+i*30,38,26,i<S.charge?1:.22);
  if(full)keychip('X',cx+204,18);
  // pause
- circleBtn(W-40,96,22,I.pause,()=>pauseGame(),{id:'pause'});
- if(S.xHint>0)banner(touchUI?'Tap the squirrel to fire!':'5 figs! Press X to fire the squirrel',150,UI.plum);
- if(S.bell>0)banner('Ding ding! Tram on the Rambla',196,UI.teal)}
+ circleBtn(W-40,100,22,I.pause,()=>pauseGame(),{id:'pause'});
+ if(S.xHint>0&&!(S.zoneT>0&&S.zoneT<2.5)&&!(S.tut&&S.tut.wait))banner(touchUI?'Tap the squirrel to fire!':'5 figs! Press X to fire the squirrel',150,UI.plum);
+}
 function touchDraw(){if(!touchUI)return;
- circleBtn(84,456,52,(x,y,r)=>{I.down(x,y-6,r);txt('SLIDE',x,y+28,12,UI.cream,'center',900)},null,{a:.45});
- circleBtn(W-90,456,58,(x,y,r)=>{I.up(x,y-6,r);txt('JUMP',x,y+30,12,UI.cream,'center',900)},null,{a:.45});
+ g.save();g.globalAlpha=.75;
+ circleBtn(54,H-56,40,(x,y,r)=>I.down(x,y,r*1.15),null,{a:.3});
+ circleBtn(W-56,H-56,42,(x,y,r)=>I.up(x,y,r*1.15),null,{a:.3});g.restore();
  const full=S.charge>=5,pz=full?1+Math.sin(S.t*10)*.05:1;
- circleBtn(W-96,330,40*pz,(x,y)=>icon(1,x,y,58*pz),taunt,{a:full?.8:.35,c:full?UI.plum:null,id:'sq'});if(!full){g.fillStyle='rgba(20,13,10,.45)';g.beginPath();g.arc(W-96,330,40,0,7);g.fill()}}
+ if(full)circleBtn(W-56,H-152,32*pz,(x,y)=>icon(1,x,y,48*pz),taunt,{c:UI.plum,id:'sq'});
+ else{g.save();g.globalAlpha=.35;circleBtn(W-56,H-152,28,(x,y)=>icon(1,x,y,40),taunt,{a:.35,id:'sq'});g.restore()}}
 function toast(t,r){TOASTS.push({t,r,a:0})}
 function toastDraw(dt){if(state==='title'||state==='shop'){TOASTS.length=0;return}
  const T=TOASTS[0],inRun=state==='run'||state==='pause';if(!T||(inRun&&S.zoneT>0&&S.zoneT<2.5))return;if(state!=='pause')T.a+=dt;if(T.a>(inRun?2.2:3)){TOASTS.shift();return}
@@ -634,7 +638,7 @@ function toastDraw(dt){if(state==='title'||state==='shop'){TOASTS.length=0;retur
 /* during a run: a small chip under the route bar, so the play area stays clear (full text shows on the results screen) */
 function miniToast(T,y,full){const head=full?T.t.replace('MISSION  ✓  ',''):T.t.startsWith('MISSION')?'MISSION':T.t,w=tw(head,15)+(T.r?tw(T.r,15)+64:40),x=W/2-w/2;
  g.save();g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=10;g.shadowOffsetY=3;g.fillStyle='rgba(14,107,98,.92)';rrp(x,y,w,30,15);g.fill();g.restore();
- g.lineWidth=2;g.strokeStyle=UI.edge;rrp(x,y,w,30,15);g.stroke();I.check(x+18,y+15,13);label(head,x+32,y+21,15,UI.cream);
+ g.lineWidth=2;g.strokeStyle=UI.edge;rrp(x,y,w,30,15);g.stroke();const ck=T.t.startsWith('MISSION')||T.r;if(ck)I.check(x+18,y+15,13);label(head,ck?x+32:x+20,y+21,15,UI.cream);
  if(T.r){const rx=x+32+tw(head,15)+8;label(T.r,rx,y+21,15,'#FFE38C');I.orange(rx+tw(T.r,15)+12,y+14,18)}}
 function tutDraw(){const T=S.tut;if(!T||!T.wait)return;
  const msg={jump:['Jump the crate',touchUI?'Tap the right side':'Press SPACE'],slide:['Slide under the basket',touchUI?'Tap the left side':'Press ↓'],
@@ -644,7 +648,7 @@ function tutDraw(){const T=S.tut;if(!T||!T.wait)return;
  const pz=1+Math.sin(performance.now()/130)*.05;g.save();g.translate(x,y+78);g.scale(pz,pz);txt(msg[1],0,0,16,'#8AF3E6','center',900);g.restore();
  if(T.o){const ox=T.o.x+T.o.w/2,oy=T.o.high?GROUND-150:GROUND-T.o.h-36,b=Math.sin(performance.now()/110)*6;layer(1);
   g.fillStyle='#FFC23A';g.strokeStyle=UI.edge;g.lineWidth=3;g.beginPath();g.moveTo(ox-14,oy-30+b);g.lineTo(ox+14,oy-30+b);g.lineTo(ox,oy-8+b);g.closePath();g.fill();g.stroke();screen()}}
-function zoneCard(){if(S.zoneT<=0||S.zoneT>2.5)return;const t=2.5-S.zoneT,a=Math.min(1,t/.3,(2.5-t)/.5),e=1-Math.pow(1-Math.min(1,t/.6),3);
+function zoneCard(){if(S.zoneT<=0||S.zoneT>2.5||(S.tut&&S.tut.wait))return;const t=2.5-S.zoneT,a=Math.min(1,t/.3,(2.5-t)/.5),e=1-Math.pow(1-Math.min(1,t/.6),3);
  g.save();g.globalAlpha=a;const y=210,len=260*e;
  const sh=g.createLinearGradient(0,y-70,0,y+40);sh.addColorStop(0,'rgba(15,9,6,0)');sh.addColorStop(.5,'rgba(15,9,6,.55)');sh.addColorStop(1,'rgba(15,9,6,0)');g.fillStyle=sh;g.fillRect(0,y-70,W,110);
  txt(`ZONE ${S.zone+1}  ·  ${SUB[S.zone].toUpperCase()}`,W/2,y-36,14,'#FFC23A','center',900);
@@ -667,10 +671,15 @@ function titleScreen(){dimBg(.5);
   txt('BASED ON THE SHORT FILM',x+w/2,y+h-38,11,UI.dim,'center',900);label('by Gary WizArt',x+w/2,y+h-16,16,UI.cream,'center')}
  topBar();
  label('HUNGRY DAWN',414,124,58,'#FFC23A');txt('THE FIG RUN  ·  BARCELONA, 2094',418,150,14,UI.dim,'left',900);
- const eOpen=SV.best>=ZONES[2].from;
- btn(414,176,250,88,'PLAY',()=>start(false),{sub:SV.bestScore?`Story · best ${fmt(SV.bestScore)}`:'Story · 1,500 m to the rooftop',keys:['Enter','Space'],cap:'ENTER',size:34});
- btn(676,176,248,88,'ENDLESS',()=>{if(eOpen)start(true);else{SFX.nope();shopMsg={t:'Reach the Gothic Quarter in Story to unlock',a:0}}},
-  {c:eOpen?UI.teal:UI.slate,sub:eOpen?(SV.bestEndless?`Best ${fmt(SV.bestEndless)} m`:'How far can you go?'):'Reach Gòtic to unlock',keys:['KeyE'],cap:'E',size:30,ico:eOpen?null:I.lock});
+ const eOpen=SV.best>=ZONES[2].from,fresh=!SV.best&&!SV.tut;
+ if(fresh){btn(414,184,510,112,'PLAY',()=>start(false),{sub:'Story · 1,500 m to the rooftop',keys:['Enter','Space'],cap:'ENTER',size:44});
+  btn(414,318,248,64,'SHOP',()=>{state='shop';shopSel=0;SFX.click()},{c:UI.plum,keys:['KeyS'],cap:'S',size:22,ico:I.bag});
+  btn(676,318,248,64,'ENDLESS',()=>{SFX.nope();shopMsg={t:'Reach the Gothic Quarter in Story to unlock',a:0}},{c:UI.slate,keys:['KeyE'],cap:'E',size:22,ico:I.lock,dim:true});
+  txt(touchUI?'Tap right: jump · Tap left: slide':'SPACE jump ×2 · ↓ slide · X squirrel · P pause · M sound',669,420,touchUI?16:14,UI.dim,'center',800);
+  if(shopMsg){shopMsg.a+=1/60;if(shopMsg.a>2.5)shopMsg=null;else banner(shopMsg.t,436,UI.coral)}return}
+ btn(414,176,300,88,'PLAY',()=>start(false),{sub:SV.bestScore?`Story · best ${fmt(SV.bestScore)}`:'Story · 1,500 m to the rooftop',keys:['Enter','Space'],cap:'ENTER',size:34});
+ btn(726,176,198,88,'ENDLESS',()=>{if(eOpen)start(true);else{SFX.nope();shopMsg={t:'Reach the Gothic Quarter in Story to unlock',a:0}}},
+  {c:eOpen?UI.teal:UI.slate,sub:eOpen?(SV.bestEndless?`Best ${fmt(SV.bestEndless)} m`:'How far?'):'Reach Gòtic',keys:['KeyE'],cap:'E',size:24,ico:eOpen?null:I.lock,dim:!eOpen});
  glass(414,284,510,166,22);label('MISSIONS',436,316,20,UI.cream);txt(`${SV.mis.done.length}/${MIS.length} DONE`,902,314,13,UI.dim,'right',900);
  if(!SV.mis.active.length)txt('Every mission complete. Respect.',436,360,16,UI.cream,'left',800);
  SV.mis.active.forEach((id,i)=>{const m=misById(id),v=Math.min(m[3],Math.floor(m[2](runStats(),SV.mis.cum))),y=346+i*36;
