@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Hungry Dawn: The Fig Run</title>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#140c09;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{display:grid;place-items:center}
+canvas{display:block;width:min(100vw,177.78vh);height:min(56.25vw,100vh);touch-action:none}
+</style></head><body>
+<canvas id="c" width="960" height="540" aria-label="Hungry Dawn: The Fig Run"></canvas>
+<script>
+/* Portal adapter: CrazyGames SDK v3 when hosted there, no-op elsewhere (itch.io, own site) */
+window.PORTAL={start(){},stop(){},loadStart(){},loadStop(){},happy(){}};
+if(/crazygames/.test(location.hostname)||/crazygames/.test(document.referrer)){
+ const s=document.createElement('script');s.src='https://sdk.crazygames.com/crazygames-sdk-v3.js';
+ s.onload=async()=>{try{await window.CrazyGames.SDK.init();const G=window.CrazyGames.SDK.game;
+  window.PORTAL={start:()=>G.gameplayStart(),stop:()=>G.gameplayStop(),loadStart:()=>G.loadingStart(),loadStop:()=>G.loadingStop(),happy:()=>G.happytime()}}catch(e){}};
+ document.head.appendChild(s)}
+</script>
+<script src="game.js"></script>
+</body></html>
