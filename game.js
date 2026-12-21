@@ -20,14 +20,16 @@ const ICON=new Image();ICON.src='sprites/icons.webp';
 const POT=new Image();POT.src='sprites/pot.webp';
 const FGA=new Image();FGA.src='sprites/fg.webp';
 const FGM={"cart":[0,0,226,243,0],"crates":[230,0,286,200,0],"greens":[520,0,181,162,0],"chalk":[705,0,260,262,0],"column":[969,0,314,550,1],"sack":[1287,0,139,162,0],"flowers":[0,554,248,243,0],"olive":[252,554,312,462,1],"cafe":[568,554,273,224,0],"trunk":[845,554,519,600,1],"rack":[1368,554,196,250,0],"bike":[1568,554,336,243,0],"pots":[0,1158,191,168,0],"wheel":[195,1158,300,243,0],"barrels":[499,1158,292,237,0],"fountain":[795,1158,270,231,0],"wall":[1069,1158,408,425,1],"cat":[1481,1158,196,181,0]},FGZ=[["cart","crates","greens","chalk","column","sack"],["flowers","olive","cafe","trunk","rack","bike"],["pots","wheel","barrels","fountain","wall","cat"]],FGX=1.25;
-const FONT='"Dela Gothic One","Zen Kaku Gothic New",sans-serif',BODY='"Zen Kaku Gothic New",system-ui,sans-serif';
+/* type matches garywizart.com: Bricolage Grotesque for headings and buttons, Figtree for body, Caveat for handwritten notes.
+   Dela Gothic One stays for the HUNGRY DAWN logo only. All fonts are bundled in fonts/ (no Google requests). */
+const FONT='"Bricolage Grotesque",system-ui,sans-serif',BODY='"Figtree",system-ui,sans-serif',LOGO='"Dela Gothic One","Bricolage Grotesque",sans-serif',HAND='"Caveat",cursive';
 const SUB=['Mercat de Sant Josep','Les Rambles','Barri Gòtic'];
 // film grain + vignette, rendered once
 const GRAIN=document.createElement('canvas');GRAIN.width=GRAIN.height=256;
 {const x=GRAIN.getContext('2d'),d=x.createImageData(256,256);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=Math.random()*34}x.putImageData(d,0,0)}
 const VIG=document.createElement('canvas');VIG.width=W;VIG.height=H;
 {const x=VIG.getContext('2d'),r=x.createRadialGradient(W/2,H*.45,H*.35,W/2,H*.5,W*.62);r.addColorStop(0,'#0000');r.addColorStop(1,'#1a0c06aa');x.fillStyle=r;x.fillRect(0,0,W,H)}
-function otext(t,x,y,size,fill='#fff6e6',align='left',lw){g.font=`${size}px ${FONT}`;g.textAlign=align;g.lineJoin='round';
+function otext(t,x,y,size,fill='#fff6e6',align='left',lw){g.font=`800 ${size}px ${FONT}`;g.textAlign=align;g.lineJoin='round';
  g.lineWidth=lw??Math.max(4,size/5);g.strokeStyle=INK;g.strokeText(t,x,y);g.fillStyle=fill;g.fillText(t,x,y);g.textAlign='left'}
 function btext(t,x,y,size,fill=INK,align='left',wt=700){g.font=`${wt} ${size}px ${BODY}`;g.textAlign=align;g.fillStyle=fill;g.fillText(t,x,y);g.textAlign='left'}
 function icon(i,x,y,s=44){if(ICON.complete&&ICON.naturalWidth)g.drawImage(ICON,i*96,0,96,96,x-s/2,y-s/2,s,s)}
@@ -524,36 +526,35 @@ function film(){g.drawImage(VIG,0,0);g.globalAlpha=.9;const ox=Math.random()*256
 /* ================= UI: clean mobile-game style =================
    Translucent dark glass panels for information, chunky bevelled buttons for actions,
    one display face with a soft outline, generous spacing. */
-const UI={gold:['#FFE38C','#FFB51F','#B86A06'],teal:['#8AF3E6','#22B3A4','#0E6B62'],coral:['#FFB0A0','#FF5E4D','#A82E22'],
- plum:['#EBC4FF','#B36BDB','#5E2C80'],slate:['#7D706A','#4A3F3A','#221B18'],cream:'#FFF8EC',dim:'rgba(255,248,236,.62)',edge:'#2A1710'};
+const UI={gold:['#FFE38C','#F4A63A','#D9861C','#2A1710'],teal:['#8AF3E6','#1F9B94','#16736E'],coral:['#FFB0A0','#E0562E','#B8441F'],
+ plum:['#EBC4FF','#8E1948','#6F1238'],slate:['#7D706A','#3A302B','#221B18'],cream:'#FFF8EC',dim:'rgba(255,248,236,.62)',edge:'#2A1710'};
 let PRESS={id:null,t:0};
 const rrp=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r)};
 function glass(x,y,w,h,r=18,a=.72){g.save();g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=22;g.shadowOffsetY=8;g.fillStyle=`rgba(20,13,10,${a})`;rrp(x,y,w,h,r);g.fill();g.restore();
  const hl=g.createLinearGradient(0,y,0,y+Math.min(h,120));hl.addColorStop(0,'rgba(255,240,215,.09)');hl.addColorStop(1,'rgba(255,240,215,0)');g.fillStyle=hl;rrp(x,y,w,h,r);g.fill();
  g.lineWidth=1.5;g.strokeStyle='rgba(255,230,190,.22)';rrp(x+.75,y+.75,w-1.5,h-1.5,r);g.stroke()}
-function label(t,x,y,size,fill=UI.cream,align='left'){if(touchUI)size=Math.max(size,16);g.font=`${size}px ${FONT}`;g.textAlign=align;g.lineJoin='round';
+function label(t,x,y,size,fill=UI.cream,align='left',face=FONT){if(touchUI)size=Math.max(size,16);g.font=`${face===FONT?'800 ':''}${size}px ${face}`;g.textAlign=align;g.lineJoin='round';
  g.fillStyle='rgba(0,0,0,.4)';g.fillText(t,x,y+Math.max(2,size*.08));g.lineWidth=Math.max(3,size/7);g.strokeStyle=UI.edge;g.strokeText(t,x,y);g.fillStyle=fill;g.fillText(t,x,y);g.textAlign='left'}
 function txt(t,x,y,size,fill=UI.cream,align='left',wt=800){if(touchUI)size=Math.max(size,15);g.font=`${wt} ${size}px ${BODY}`;g.textAlign=align;g.fillStyle=fill;g.fillText(t,x,y);g.textAlign='left'}
-const tw=(t,size,f=FONT,wt='')=>{if(touchUI)size=Math.max(size,f===FONT?16:15);g.font=`${wt} ${size}px ${f}`;return g.measureText(t).width};   // same size floor as label()/txt()
+const tw=(t,size,f=FONT,wt=f===FONT?'800':'')=>{if(touchUI)size=Math.max(size,f===FONT?16:15);g.font=`${wt} ${size}px ${f}`;return g.measureText(t).width};   // same size floor as label()/txt()
+function hand(t,x,y,size,fill='#FFC23A',rot=-.05,align='left'){if(touchUI)size=Math.max(size,20);g.save();g.translate(x,y);g.rotate(rot);g.font=`700 ${size}px ${HAND}`;g.textAlign=align;g.fillStyle='rgba(0,0,0,.45)';g.fillText(t,1,2);g.fillStyle=fill;g.fillText(t,0,0);g.restore()}
 function keychip(k,x,y){if(touchUI)return;g.font=`900 13px ${BODY}`;const w=Math.max(26,g.measureText(k).width+14);
  g.fillStyle='rgba(20,13,10,.85)';rrp(x-w/2,y-11,w,22,7);g.fill();g.lineWidth=1.5;g.strokeStyle='rgba(255,230,190,.4)';g.stroke();txt(k,x,y+5,13,UI.cream,'center',900)}
-/* chunky button with a bottom lip; keys are keyboard shortcuts */
-function btn(x,y,w,h,t,act,{c=UI.gold,sub='',keys=[],cap='',size=26,dim=false,ico=null,id=t}={}){
- const pr=PRESS.id===id&&performance.now()-PRESS.t<150,s=pr?.95:1,lip=Math.max(5,h*.1),r=Math.min(22,h*.36);
- g.save();g.translate(x+w/2,y+h/2+(pr?2:0));g.scale(s,s);g.translate(-w/2,-h/2);g.globalAlpha=dim?.55:1;
- g.save();g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=14;g.shadowOffsetY=6;g.fillStyle=c[2];rrp(0,0,w,h,r);g.fill();g.restore();
- const bg=g.createLinearGradient(0,0,0,h-lip);bg.addColorStop(0,c[0]);bg.addColorStop(.55,c[1]);bg.addColorStop(1,c[1]);g.fillStyle=bg;rrp(0,0,w,h-lip,r);g.fill();
- g.fillStyle='rgba(255,255,255,.28)';rrp(6,4,w-12,(h-lip)*.38,r*.75);g.fill();
- g.lineWidth=3;g.strokeStyle=UI.edge;rrp(0,0,w,h,r);g.stroke();
- const cy=(h-lip)/2,ix=ico?28:0;
- if(ico)ico(w/2-tw(t,size)/2-6,sub?cy-10:cy,size*.9);
- label(t,w/2+ix/2,sub?cy+size*.1:cy+size*.36,size,UI.cream,'center');
- if(sub)txt(sub,w/2,cy+size*.1+20,14,'rgba(42,23,16,.85)','center',900);
+/* pill button, as on garywizart.com (fully round, flat fill, no border), in the film's dawn palette; keys are keyboard shortcuts */
+function btn(x,y,w,h,t,act,{c=UI.gold,sub='',keys=[],cap='',size=26,dim=false,ico=null,id=t,outline=false}={}){
+ const pr=PRESS.id===id&&performance.now()-PRESS.t<150,s=pr?.96:1,r=h/2,ink=c[3]||UI.cream;
+ g.save();g.translate(x+w/2,y+h/2+(pr?1:0));g.scale(s,s);g.translate(-w/2,-h/2);g.globalAlpha=dim?.5:1;
+ if(outline){g.fillStyle='rgba(20,13,10,.35)';rrp(0,0,w,h,r);g.fill();g.lineWidth=2.5;g.strokeStyle=c[1];rrp(1.25,1.25,w-2.5,h-2.5,r);g.stroke()}
+ else{g.save();g.shadowColor='rgba(0,0,0,.38)';g.shadowBlur=pr?6:16;g.shadowOffsetY=pr?2:6;g.fillStyle=pr?c[2]:c[1];rrp(0,0,w,h,r);g.fill();g.restore()}
+ const fg=outline?c[1]:ink,cy=h/2,ix=ico?28:0;
+ if(ico)ico(w/2-tw(t,size)/2-6,sub?cy-10:cy,size*.9,fg);
+ g.font=`800 ${touchUI?Math.max(size,16):size}px ${FONT}`;g.textAlign='center';g.fillStyle=fg;g.fillText(t,w/2+ix/2,sub?cy+size*.12-6:cy+size*.36);g.textAlign='left';
+ if(sub)txt(sub,w/2,cy+size*.12+16,14,outline?UI.dim:(ink===UI.cream?'rgba(255,248,236,.85)':'rgba(42,23,16,.78)'),'center',700);
  g.restore();if(cap)keychip(cap,x+w-14,y+2);
  BTN.push({x,y,w,h,act,id,up:arguments[6]?.up});for(const k of keys)KEYS[k]=act}
 function circleBtn(x,y,r,draw,act,{a=.72,c=null,id}={}){g.save();g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=12;g.shadowOffsetY=4;
  if(c){const gr=g.createLinearGradient(0,y-r,0,y+r);gr.addColorStop(0,c[0]);gr.addColorStop(1,c[1]);g.fillStyle=gr}else g.fillStyle=`rgba(20,13,10,${a})`;
- g.beginPath();g.arc(x,y,r,0,7);g.fill();g.restore();g.lineWidth=c?3:1.5;g.strokeStyle=c?UI.edge:'rgba(255,230,190,.3)';g.beginPath();g.arc(x,y,r,0,7);g.stroke();
+ g.beginPath();g.arc(x,y,r,0,7);g.fill();g.restore();if(!c){g.lineWidth=1.5;g.strokeStyle='rgba(255,230,190,.3)';g.beginPath();g.arc(x,y,r,0,7);g.stroke()}
  draw&&draw(x,y,r);if(act)BTN.push({x:x-r-8,y:y-r-8,w:2*r+16,h:2*r+16,act,id})}
 /* vector icons */
 const I={
@@ -580,14 +581,14 @@ const fmt=n=>Math.floor(n).toLocaleString('en');
 
 /* ---------- loading ---------- */
 let fontsOK=false;
-(document.fonts?Promise.race([Promise.all([document.fonts.load(`40px "Dela Gothic One"`),document.fonts.load(`700 16px "Zen Kaku Gothic New"`),document.fonts.load(`900 16px "Zen Kaku Gothic New"`)]),new Promise(r=>setTimeout(r,3000))]):Promise.resolve()).then(()=>fontsOK=true,()=>fontsOK=true);
+(document.fonts?Promise.race([Promise.all([document.fonts.load(`40px "Dela Gothic One"`),document.fonts.load(`800 16px "Bricolage Grotesque"`),document.fonts.load(`700 16px "Figtree"`),document.fonts.load(`700 20px "Caveat"`)]),new Promise(r=>setTimeout(r,3000))]):Promise.resolve()).then(()=>fontsOK=true,()=>fontsOK=true);
 const IMGS=()=>[...Object.values(IMG),...Object.values(BG),COVER,ICON,POT,FGA,TRAM];
 const loadP=()=>{const a=IMGS();return(a.filter(i=>i.complete&&i.naturalWidth).length+(fontsOK?1:0))/(a.length+1)};
 let shown=0;
 function loadingScreen(dt){const p=loadP();shown+=(p-shown)*Math.min(1,dt*8);
  const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#3A1D12');bg.addColorStop(1,'#120A07');g.fillStyle=bg;g.fillRect(0,0,W,H);
  const rg=g.createRadialGradient(W/2,H*.42,10,W/2,H*.42,420);rg.addColorStop(0,'rgba(255,180,90,.22)');rg.addColorStop(1,'rgba(255,180,90,0)');g.fillStyle=rg;g.fillRect(0,0,W,H);
- label('HUNGRY DAWN',W/2,228,64,'#FFC23A','center');txt('THE FIG RUN',W/2,262,16,UI.dim,'center',900);
+ label('HUNGRY DAWN',W/2,228,64,'#FFC23A','center',LOGO);hand('The Fig Run',W/2,270,30,UI.cream,-.04,'center');
  bar(W/2-180,318,360,14,shown);txt(Math.round(shown*100)+'%',W/2,358,15,UI.dim,'center',900);
  txt('Waking up La Boqueria…',W/2,500,14,'rgba(255,248,236,.4)','center',700)}
 
@@ -668,9 +669,9 @@ function titleScreen(){dimBg(.5);
   g.save();g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=30;g.shadowOffsetY=12;g.fillStyle='#000';rrp(x,y,w,h,24);g.fill();g.restore();
   g.save();rrp(x,y,w,h,24);g.clip();g.drawImage(COVER,x,y,w,h);const sh=g.createLinearGradient(0,y+h*.6,0,y+h);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,0,0,.55)');g.fillStyle=sh;g.fillRect(x,y,w,h);g.restore();
   g.lineWidth=2;g.strokeStyle='rgba(255,230,190,.35)';rrp(x,y,w,h,24);g.stroke();
-  txt('BASED ON THE SHORT FILM',x+w/2,y+h-38,11,UI.dim,'center',900);label('by Gary WizArt',x+w/2,y+h-16,16,UI.cream,'center')}
+  txt('BASED ON THE SHORT FILM',x+w/2,y+h-42,11,UI.dim,'center',800);hand('by Gary WizArt',x+w/2,y+h-14,30,'#FFC23A',-.05,'center')}
  topBar();
- label('HUNGRY DAWN',414,124,58,'#FFC23A');txt('THE FIG RUN  ·  BARCELONA, 2094',418,150,14,UI.dim,'left',900);
+ label('HUNGRY DAWN',414,124,58,'#FFC23A','left',LOGO);hand('The Fig Run · Barcelona, 2094',420,158,28,UI.cream,-.04);
  const eOpen=SV.best>=ZONES[2].from,fresh=!SV.best&&!SV.tut;
  if(fresh){btn(414,184,510,112,'PLAY',()=>start(false),{sub:'Story · 1,500 m to the rooftop',keys:['Enter','Space'],cap:'ENTER',size:44});
   btn(414,318,248,64,'SHOP',()=>{state='shop';shopSel=0;SFX.click()},{c:UI.plum,keys:['KeyS'],cap:'S',size:22,ico:I.bag});
