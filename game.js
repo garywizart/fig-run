@@ -527,7 +527,7 @@ function film(){g.drawImage(VIG,0,0);g.globalAlpha=.9;const ox=Math.random()*256
    Translucent dark glass panels for information, chunky bevelled buttons for actions,
    one display face with a soft outline, generous spacing. */
 const UI={gold:['#FFE38C','#FFB51F','#E89A0C','#2A1710'],teal:['#8AF3E6','#22B3A4','#1A9387'],coral:['#FFB0A0','#FF5E4D','#E04636'],
- plum:['#EBC4FF','#B36BDB','#9853C2'],slate:['#7D706A','#4A3F3A','#3A302B'],cream:'#FFF8EC',dim:'rgba(255,248,236,.62)',edge:'#2A1710'};
+ plum:['#EBC4FF','#8E4BBE','#7B3FA8'],slate:['#7D706A','#4A3F3A','#3A302B'],cream:'#FFF8EC',dim:'rgba(255,248,236,.62)',edge:'#2A1710'};
 let PRESS={id:null,t:0};
 const rrp=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r)};
 function glass(x,y,w,h,r=18,a=.72){g.save();g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=22;g.shadowOffsetY=8;g.fillStyle=`rgba(20,13,10,${a})`;rrp(x,y,w,h,r);g.fill();g.restore();
